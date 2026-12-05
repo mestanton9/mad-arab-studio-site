@@ -7,11 +7,11 @@ Draft build, not live. Lettering: Cinzel. All artwork and pictures are Matthew S
 ## Structure
 - `index.html` — first page: the Mad Arab emblem over the background picture, nothing else. The emblem opens the site.
 - `home.html` — the seven department boxes. Pick a box to go to that department's page.
-- `studio.html` — The Studio
+- `studio.html` — Thee Studio
 - `adversary.html` — Thee Adversary
-- `booking.html` — Thee Mad Arab (booking and live events)
+- `booking.html` — Thee Mad Arab Booking
 - `animachina.html` — ANIMACHINA ART
-- `archive.html` — The Archive
+- `archive.html` — Thee Archive
 - `releases.html` — Thee Releases
 - `contact.html` — Contact Directory
 
