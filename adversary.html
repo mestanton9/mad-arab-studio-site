@@ -118,9 +118,11 @@
     .viewer-stage video.active { opacity: 1; pointer-events: auto; }
     .viewer-title { letter-spacing: 0.18em; font-size: 0.85rem; font-weight: 700; margin: 0.7rem 0 0.5rem; }
     .viewer-count { font-size: 0.8rem; letter-spacing: 0.18em; }
-    .viewer-dots { display: flex; justify-content: center; gap: 0.5rem; margin-top: 0.6rem; }
-    .viewer-dots span { width: 0.6rem; height: 0.6rem; border-radius: 50%; border: 1px solid var(--bone); background: none; padding: 0; }
-    .viewer-dots span.active { background: var(--bone); }
+    .viewer-dots { display:flex; justify-content:center; }
+    .viewer-dots button {display:grid;place-items:center;width:44px;height:44px;padding:0;border:none;background:transparent;cursor:pointer}
+    .viewer-dots button::before {content:"";width:10px;height:10px;border:1px solid var(--bone);border-radius:50%}
+    .viewer-dots button[aria-pressed=true]::before {background:var(--bone)}
+    .viewer-dots button:hover::before {border-color:var(--vermilion)}
     .adv .home-town { letter-spacing: 0.18em; font-weight: 700; margin: 0 0 0.8rem; }
     .adv hr { border: none; border-top: 1px solid #f1ebe155; margin: 0 0 1.2rem; }
     .adv .statement { line-height: 1.65; margin: 0 0 1.6rem; }
@@ -198,15 +200,15 @@
       <div class="adv">
         <div class="viewer" id="viewer">
           <div class="viewer-stage">
-            <video class="active" controls preload="metadata" poster="tourettes-poster.jpg" src="tourettes-web-draft.mp4"></video>
-            <video controls preload="metadata" poster="thee-adversary-promo-poster.jpg" src="thee-adversary-promo.mp4"></video>
+            <video class="active" aria-label="Thee Adversary vs. Tourette’s" playsinline controls preload="metadata" poster="tourettes-poster.jpg" src="tourettes-web-draft.mp4"></video>
+            <video playsinline controls preload="metadata" aria-label="Live promo 010" src="https://theeadversary.band/clips/010.mp4"></video>
+            <video playsinline controls preload="metadata" aria-label="Live promo 020" src="https://theeadversary.band/clips/020.mp4"></video>
+            <video playsinline controls preload="metadata" aria-label="Live promo 030" src="https://theeadversary.band/clips/030.mp4"></video>
+            <video playsinline controls preload="metadata" aria-label="Live promo 040" src="https://theeadversary.band/clips/040.mp4"></video>
           </div>
           <p class="viewer-title" id="viewer-title">Thee Adversary vs. Tourette’s</p>
-          <span class="viewer-count" id="viewer-count">1 of 2</span>
-          <div class="viewer-dots" id="viewer-dots" aria-hidden="true">
-            <span class="active"></span>
-            <span></span>
-          </div>
+          <span class="viewer-count" id="viewer-count">1 of 5</span>
+          <div class="viewer-dots" id="viewer-dots" role="group" aria-label="Choose video"></div>
          </div>
         <div class="btn-row single">
           <a class="btn" href="https://theeadversary.band">ENTER THEE ADVERSARY / EPK</a>
@@ -230,10 +232,15 @@
   <script>
     (function () {
       var videos = Array.prototype.slice.call(document.querySelectorAll('#viewer .viewer-stage video'));
-      var dots = Array.prototype.slice.call(document.querySelectorAll('#viewer-dots span'));
+      var dots = videos.map(function(v,n){
+        var dot=document.createElement('button');
+        dot.type='button'; dot.setAttribute('aria-label',v.getAttribute('aria-label'));
+        dot.addEventListener('click',function(){if(n!==current) show(n);});
+        document.getElementById('viewer-dots').appendChild(dot); return dot;
+      });
       var title = document.getElementById('viewer-title');
       var count = document.getElementById('viewer-count');
-      var titles = ['Thee Adversary vs. Tourette\u2019s', 'Live promo'];
+      var titles = videos.map(function(v){return v.getAttribute('aria-label');});
       var current = 0;
       var timer = null;
       var switching = false;
@@ -248,17 +255,17 @@
       }
       function startTimer() {
         stopTimer();
-        if (reduceMotion) { return; }
+        if (reduceMotion || document.hidden || anyPlaying()) { return; }
         timer = setTimeout(function () { show(current + 1); }, INTERVAL);
       }
       function show(i) {
         switching = true;
         current = (i + videos.length) % videos.length;
         videos.forEach(function (v, n) {
-          v.classList.toggle('active', n === current);
+          v.classList.toggle('active', n === current); v.inert = n !== current;
           if (n !== current && !v.paused) { v.pause(); }
         });
-        dots.forEach(function (d, n) { d.classList.toggle('active', n === current); });
+        dots.forEach(function (d, n) { d.setAttribute('aria-pressed',String(n===current)); });
         title.textContent = titles[current];
         count.textContent = (current + 1) + ' of ' + videos.length;
         switching = false;
@@ -279,7 +286,7 @@
         if (document.hidden) { stopTimer(); }
         else if (!anyPlaying()) { startTimer(); }
       });
-      if (window.location.hash === '#tourettes') { show(0); } else { startTimer(); }
+      show(0);
     })();
   </script>
 </body>
