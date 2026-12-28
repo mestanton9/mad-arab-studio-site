@@ -66,3 +66,8 @@ body :is(summary,.era,.stop-label,.history .era,.history .stop-label){color:var(
 body .department:hover .panel-heading{background-image:none;-webkit-text-fill-color:var(--bone)}
 body :is(.btn,.link-box):hover{background:var(--bone);color:var(--obsidian);-webkit-text-fill-color:currentColor}
 @media(forced-colors:active){body :is(h1,h2,h3,h4,h5,h6,.panel-heading,.viewer-title){-webkit-text-fill-color:currentColor;background-image:none}}
+
+/* Match the studio and archive reading face on the booking page. */
+body #booking .booking-details p, body #booking .booking-contacts .link-box {font-family:var(--reading)}
+body #booking .booking-contacts .link-box {min-width:0;letter-spacing:.01em}
+body #booking .booking-contacts span:last-child {font-size:clamp(.76rem,2vw,.92rem);overflow-wrap:anywhere}
