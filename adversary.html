@@ -117,12 +117,12 @@
     .viewer-stage video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; opacity: 0; pointer-events: none; transition: opacity 0.8s ease; }
     .viewer-stage video.active { opacity: 1; pointer-events: auto; }
     .viewer-title { letter-spacing: 0.18em; font-size: 0.85rem; font-weight: 700; margin: 0.7rem 0 0.5rem; }
-    .viewer-count { font-size: 0.8rem; letter-spacing: 0.18em; }
-    .viewer-dots { display:flex; justify-content:center; }
-    .viewer-dots button {display:grid;place-items:center;width:44px;height:44px;padding:0;border:none;background:transparent;cursor:pointer}
-    .viewer-dots button::before {content:"";width:10px;height:10px;border:1px solid var(--bone);border-radius:50%}
-    .viewer-dots button[aria-pressed=true]::before {background:var(--bone)}
-    .viewer-dots button:hover::before {border-color:var(--vermilion)}
+    .viewer-stage {touch-action:pan-y pinch-zoom}
+    .viewer-nav {display:grid;grid-template-columns:1fr auto 1fr;align-items:center;max-width:24rem;margin:0 auto;gap:clamp(4px,2vw,16px)}
+    .viewer-count {font:600 .85rem var(--reading);white-space:nowrap;font-variant-numeric:tabular-nums}
+    .viewer-nav button {display:flex;align-items:center;gap:.35rem;justify-content:center;min-height:46px;padding:0;border:0;background:none;color:var(--bone);cursor:pointer;font:600 clamp(.7rem,3vw,.88rem) var(--reading);letter-spacing:.05em;text-transform:uppercase}
+    .viewer-nav button span {font:normal 1.8rem/1 Georgia,serif;color:var(--vermilion);padding-bottom:.12em}
+    .viewer-nav button:is(:hover,:focus-visible,:active) {color:var(--vermilion)}
     .adv .home-town { letter-spacing: 0.18em; font-weight: 700; margin: 0 0 0.8rem; }
     .adv hr { border: none; border-top: 1px solid #f1ebe155; margin: 0 0 1.2rem; }
     .adv .statement { line-height: 1.65; margin: 0 0 1.6rem; }
@@ -207,8 +207,11 @@
             <video playsinline controls preload="metadata" aria-label="Live promo 040" src="https://theeadversary.band/clips/040.mp4"></video>
           </div>
           <p class="viewer-title" id="viewer-title">Thee Adversary vs. Tourette’s</p>
-          <span class="viewer-count" id="viewer-count">1 of 5</span>
-          <div class="viewer-dots" id="viewer-dots" role="group" aria-label="Choose video"></div>
+          <div class="viewer-nav" role="group" aria-label="Video navigation">
+            <button type="button" id="viewer-prev" aria-label="Previous video"><span aria-hidden="true">‹</span> Previous</button>
+            <span class="viewer-count" id="viewer-count">1 / 5</span>
+            <button type="button" id="viewer-next" aria-label="Next video">Next <span aria-hidden="true">›</span></button>
+          </div>
          </div>
         <div class="btn-row single">
           <a class="btn" href="https://theeadversary.band">ENTER THEE ADVERSARY / EPK</a>
@@ -232,12 +235,31 @@
   <script>
     (function () {
       var videos = Array.prototype.slice.call(document.querySelectorAll('#viewer .viewer-stage video'));
-      var dots = videos.map(function(v,n){
-        var dot=document.createElement('button');
-        dot.type='button'; dot.setAttribute('aria-label',v.getAttribute('aria-label'));
-        dot.addEventListener('click',function(){if(n!==current) show(n);});
-        document.getElementById('viewer-dots').appendChild(dot); return dot;
-      });
+      document.getElementById('viewer-prev').addEventListener('click',function(){show(current-1);});
+      document.getElementById('viewer-next').addEventListener('click',function(){show(current+1);});
+      var stage = document.querySelector('#viewer .viewer-stage');
+      var swipe = null;
+      stage.addEventListener('touchstart',function(e){
+        swipe = null;
+        if (e.touches.length !== 1) return;
+        var t = e.touches[0];
+        // Leave the native timeline and controls available for scrubbing.
+        if (t.clientY > stage.getBoundingClientRect().bottom - 54) return;
+        swipe = {x:t.clientX,y:t.clientY};
+        stopTimer();
+      },{passive:true});
+      stage.addEventListener('touchcancel',function(){swipe=null;startTimer();},{passive:true});
+      stage.addEventListener('touchend',function(e){
+        var start=swipe;
+        swipe=null;
+        if (!start || e.touches.length) {startTimer();return;}
+        var dx=e.changedTouches[0].clientX-start.x;
+        var dy=e.changedTouches[0].clientY-start.y;
+        if (Math.abs(dx)>=44 && Math.abs(dx)>1.5*Math.abs(dy)){
+          if(e.cancelable) e.preventDefault();
+          show(current+(dx<0?1:-1));
+        } else startTimer();
+      },{passive:false});
       var title = document.getElementById('viewer-title');
       var count = document.getElementById('viewer-count');
       var titles = videos.map(function(v){return v.getAttribute('aria-label');});
@@ -265,9 +287,8 @@
           v.classList.toggle('active', n === current); v.inert = n !== current;
           if (n !== current && !v.paused) { v.pause(); }
         });
-        dots.forEach(function (d, n) { d.setAttribute('aria-pressed',String(n===current)); });
         title.textContent = titles[current];
-        count.textContent = (current + 1) + ' of ' + videos.length;
+        count.textContent = (current + 1) + ' / ' + videos.length;
         switching = false;
         startTimer();
       }
